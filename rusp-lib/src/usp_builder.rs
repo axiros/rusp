@@ -16,12 +16,11 @@ mod register;
 mod set;
 
 pub use add::{
-    AddBuilder, AddOperationStatus, AddRespBuilder, AddRespParameterError, CreateObjectBuilder,
+    AddBuilder, AddOperationStatus, AddRespBuilder, CreateObjectBuilder,
     CreatedObjectResultsBuilder,
 };
 pub use delete::{
-    DeleteBuilder, DeleteRespBuilder, DeleteRespOperationStatus, DeleteRespUnaffectedPathError,
-    DeletedObjectResultsBuilder,
+    DeleteBuilder, DeleteRespBuilder, DeleteRespOperationStatus, DeletedObjectResultsBuilder,
 };
 pub use deregister::{
     DeregisterBuilder, DeregisterOperationStatus, DeregisterRespBuilder,
@@ -60,8 +59,9 @@ mod tests {
 
     use std::collections::HashMap;
 
-    use crate::usp::mod_Body::OneOfmsg_body;
-    use crate::usp::mod_Response::OneOfresp_type;
+    use crate::usp::add::CreateParamSetting;
+    use crate::usp::body::MsgBody;
+    use crate::usp::response::RespType;
     use crate::usp::Response;
     use crate::usp_decoder::try_decode_msg;
 
@@ -77,11 +77,13 @@ mod tests {
         assert_eq!(bytes, &*bytes2);
         assert_eq!(msg.msg_id(), "add");
 
-        let add_obj = CreateObjectBuilder::new("Device.Foo.".into()).with_param_settings(vec![(
-            "Param".into(),
-            "Value".into(),
-            true,
-        )]);
+        let add_obj = CreateObjectBuilder::new("Device.Foo.".into()).with_param_settings(vec![
+            CreateParamSetting {
+                param: "Param".into(),
+                value: "Value".into(),
+                required: true,
+            },
+        ]);
         let expected_body = AddBuilder::new()
             .with_allow_partial(true)
             .with_create_objs(vec![add_obj])
@@ -92,11 +94,13 @@ mod tests {
 
     #[test]
     fn new_request_without_context() {
-        let add_obj = CreateObjectBuilder::new("Device.Foo.".into()).with_param_settings(vec![(
-            "Param".into(),
-            "Value".into(),
-            true,
-        )]);
+        let add_obj = CreateObjectBuilder::new("Device.Foo.".into()).with_param_settings(vec![
+            CreateParamSetting {
+                param: "Param".into(),
+                value: "Value".into(),
+                required: true,
+            },
+        ]);
         let body = AddBuilder::new()
             .with_allow_partial(true)
             .with_create_objs(vec![add_obj])
@@ -614,9 +618,9 @@ mod tests {
         let msg = try_decode_msg(data).expect("deserialisation failed");
         assert!(matches!(
             msg.body.unwrap().msg_body,
-            OneOfmsg_body::response(Response {
-                resp_type: OneOfresp_type::get_instances_resp(_)
-            })
+            Some(MsgBody::Response(Response {
+                resp_type: Some(RespType::GetInstancesResp(_))
+            }))
         ));
     }
 
@@ -632,9 +636,9 @@ mod tests {
         let msg = try_decode_msg(data).expect("deserialisation failed");
         assert!(matches!(
             msg.body.unwrap().msg_body,
-            OneOfmsg_body::response(Response {
-                resp_type: OneOfresp_type::add_resp(_)
-            }),
+            Some(MsgBody::Response(Response {
+                resp_type: Some(RespType::AddResp(_))
+            })),
         ));
     }
 
@@ -648,9 +652,9 @@ mod tests {
         let msg = try_decode_msg(data).expect("deserialisation failed");
         assert!(matches!(
             msg.body.unwrap().msg_body,
-            OneOfmsg_body::response(Response {
-                resp_type: OneOfresp_type::delete_resp(_)
-            }),
+            Some(MsgBody::Response(Response {
+                resp_type: Some(RespType::DeleteResp(_))
+            })),
         ));
     }
 
@@ -665,9 +669,9 @@ mod tests {
         let msg = try_decode_msg(data).expect("deserialisation failed");
         assert!(matches!(
             msg.body.unwrap().msg_body,
-            OneOfmsg_body::response(Response {
-                resp_type: OneOfresp_type::delete_resp(_)
-            }),
+            Some(MsgBody::Response(Response {
+                resp_type: Some(RespType::DeleteResp(_))
+            })),
         ));
     }
 
@@ -703,9 +707,9 @@ mod tests {
 
         assert!(matches!(
             msg.body.unwrap().msg_body,
-            OneOfmsg_body::response(Response {
-                resp_type: OneOfresp_type::get_supported_dm_resp(_)
-            }),
+            Some(MsgBody::Response(Response {
+                resp_type: Some(RespType::GetSupportedDmResp(_))
+            })),
         ));
     }
 
@@ -719,9 +723,9 @@ mod tests {
 
         assert!(matches!(
             msg.body.unwrap().msg_body,
-            OneOfmsg_body::response(Response {
-                resp_type: OneOfresp_type::operate_resp(_)
-            }),
+            Some(MsgBody::Response(Response {
+                resp_type: Some(RespType::OperateResp(_))
+            })),
         ));
     }
 
@@ -736,9 +740,9 @@ mod tests {
 
         assert!(matches!(
             msg.body.unwrap().msg_body,
-            OneOfmsg_body::response(Response {
-                resp_type: OneOfresp_type::set_resp(_)
-            }),
+            Some(MsgBody::Response(Response {
+                resp_type: Some(RespType::SetResp(_))
+            })),
         ));
     }
 }

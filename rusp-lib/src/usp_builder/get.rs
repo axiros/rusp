@@ -1,7 +1,7 @@
-use crate::usp::mod_Body::OneOfmsg_body::{request, response};
-use crate::usp::mod_GetResp::{RequestedPathResult, ResolvedPathResult};
-use crate::usp::mod_Request::OneOfreq_type::get;
-use crate::usp::mod_Response::OneOfresp_type::get_resp;
+use crate::usp::body::MsgBody;
+use crate::usp::get_resp::{RequestedPathResult, ResolvedPathResult};
+use crate::usp::request::ReqType;
+use crate::usp::response::RespType;
 use crate::usp::{Body, Get, GetResp, Request, Response};
 
 use crate::usp_errors;
@@ -37,24 +37,24 @@ impl GetBuilder {
 
     pub fn build(self) -> Result<Body> {
         Ok(Body {
-            msg_body: request({
+            msg_body: Some(MsgBody::Request({
                 Request {
-                    req_type: get({
+                    req_type: Some(ReqType::Get({
                         Get {
                             max_depth: self.max_depth,
                             param_paths: self.params,
                         }
-                    }),
+                    })),
                 }
-            }),
+            })),
         })
     }
 }
 
 #[derive(Clone)]
 pub struct ResolvedPathResultBuilder {
-    pub resolved_path: String,
-    pub result_params: Vec<(String, String)>,
+    resolved_path: String,
+    result_params: Vec<(String, String)>,
 }
 
 impl ResolvedPathResultBuilder {
@@ -84,10 +84,10 @@ impl ResolvedPathResultBuilder {
 
 #[derive(Clone)]
 pub struct ReqPathResultBuilder {
-    pub requested_path: String,
-    pub err_code: u32,
-    pub err_msg: Option<String>,
-    pub resolved_path_results: Vec<ResolvedPathResultBuilder>,
+    requested_path: String,
+    err_code: u32,
+    err_msg: Option<String>,
+    resolved_path_results: Vec<ResolvedPathResultBuilder>,
 }
 
 impl ReqPathResultBuilder {
@@ -165,11 +165,11 @@ impl GetRespBuilder {
             .collect::<Result<Vec<_>>>()?;
 
         Ok(Body {
-            msg_body: response({
+            msg_body: Some(MsgBody::Response({
                 Response {
-                    resp_type: get_resp(GetResp { req_path_results }),
+                    resp_type: Some(RespType::GetResp(GetResp { req_path_results })),
                 }
-            }),
+            })),
         })
     }
 }
