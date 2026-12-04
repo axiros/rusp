@@ -308,7 +308,7 @@ pub struct GSDMSupportedObjectResultBuilder {
     supported_events: Vec<GSDMEventResult>,
     supported_params: Vec<GSDMParamResult>,
     divergent_paths: Vec<String>,
-    unique_key_sets: Vec<Vec<String>>,
+    unique_key_sets: Vec<SupportedUniqueKeySet>,
 }
 
 impl GSDMSupportedObjectResultBuilder {
@@ -381,7 +381,7 @@ impl GSDMSupportedObjectResultBuilder {
     }
 
     #[must_use]
-    pub fn with_unique_key_sets(mut self, unique_key_sets: Vec<Vec<String>>) -> Self {
+    pub fn with_unique_key_sets(mut self, unique_key_sets: Vec<SupportedUniqueKeySet>) -> Self {
         self.unique_key_sets = unique_key_sets;
         self
     }
@@ -405,12 +405,6 @@ impl GSDMSupportedObjectResultBuilder {
             .map(GSDMParamResult::build)
             .collect::<Result<Vec<_>>>()?;
 
-        let unique_key_sets: Vec<SupportedUniqueKeySet> = self
-            .unique_key_sets
-            .into_iter()
-            .map(|i| SupportedUniqueKeySet { key_names: i })
-            .collect();
-
         Ok(SupportedObjectResult {
             supported_obj_path: self.supported_obj_path,
             access: self.access as i32,
@@ -419,7 +413,7 @@ impl GSDMSupportedObjectResultBuilder {
             supported_events,
             supported_params,
             divergent_paths: self.divergent_paths,
-            unique_key_sets,
+            unique_key_sets: self.unique_key_sets,
         })
     }
 }

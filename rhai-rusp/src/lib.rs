@@ -1558,6 +1558,7 @@ pub mod rhai_rusp_getsupporteddm {
 /// ```
 #[export_module]
 pub mod rhai_rusp_getsupporteddmresp {
+    use rusp_lib::usp::get_supported_dm_resp::SupportedUniqueKeySet;
     use usp_builder::{
         GSDMCommandResult, GSDMEventResult, GSDMParamResult, GSDMReqObjectResultBuilder,
         GSDMSupportedObjectResultBuilder, GetSupportedDMRespBuilder,
@@ -1721,14 +1722,16 @@ pub mod rhai_rusp_getsupporteddmresp {
         let unique_key_sets = unique_key_sets
             .into_iter()
             .map(|p| {
-                p.try_cast::<Array>()
+                let key_names = p
+                    .try_cast::<Array>()
                     .ok_or_else(|| "Expected to have an array of arrays of string".to_string())?
                     .into_iter()
                     .map(|el| {
                         el.try_cast::<String>()
                             .ok_or_else(|| "param needs to be a string".to_string())
                     })
-                    .collect::<Result<Vec<_>, _>>()
+                    .collect::<Result<Vec<_>, _>>()?;
+                Ok::<_, Box<EvalAltResult>>(fru!(SupportedUniqueKeySet { key_names, .. }))
             })
             .collect::<Result<Vec<_>, _>>()?;
         Ok(builder.with_unique_key_sets(unique_key_sets))
