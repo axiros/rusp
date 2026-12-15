@@ -6,6 +6,7 @@ use rhai::{
     plugin::{combine_with_exported_module, export_module, mem, Dynamic, EvalAltResult},
     Array, Blob, Map, Variant,
 };
+use rusp_lib::fru;
 use rusp_lib::usp::{Body, Msg};
 use rusp_lib::usp_builder;
 use rusp_lib::usp_record::{self, Record};
@@ -50,7 +51,9 @@ where
 ///
 /// Here's a full example:
 /// ```
-/// # use rusp_lib::usp_record::{mod_Record::OneOfrecord_type,MQTTConnectRecord,mod_MQTTConnectRecord::MQTTVersion,Record};
+/// # use rusp_lib::usp_record::mqtt_connect_record::MqttVersion;
+/// # use rusp_lib::usp_record::record::RecordType;
+/// # use rusp_lib::usp_record::Record;
 /// // Rhai script
 /// # let script = r#"
 /// rusp::record_builder()
@@ -63,7 +66,11 @@ where
 /// # let record = rhai_rusp::eval_rusp::<Record>(script).unwrap();
 /// # assert_eq!(record.to_id, "proto::to");
 /// # assert_eq!(record.from_id, "proto::from");
-/// # assert_eq!(record.record_type, OneOfrecord_type::mqtt_connect(MQTTConnectRecord { subscribed_topic: "/topic".into(), version: MQTTVersion::V5 }));
+/// # assert!(matches!(
+/// #     record.record_type,
+/// #     Some(RecordType::MqttConnect(mqtt))
+/// #         if mqtt.subscribed_topic == "/topic" && mqtt.version == MqttVersion::V5 as i32
+/// # ));
 /// ```
 #[export_module]
 pub mod rhai_rusp_record {
@@ -165,7 +172,8 @@ pub mod rhai_rusp_record {
 
     /// Assigns the provided [`Msg`] as the "no session context" payload of the [`Record`]
     /// ```
-    /// # use rusp_lib::usp_record::{mod_Record::OneOfrecord_type, NoSessionContextRecord, Record};
+    /// # use rusp_lib::usp_record::record::RecordType;
+    /// # use rusp_lib::usp_record::{NoSessionContextRecord, Record};
     ///
     /// // Rhai script
     /// # let script = r#"
@@ -188,7 +196,10 @@ pub mod rhai_rusp_record {
     /// # assert_eq!(record.version, "1.2");
     /// # assert_eq!(record.to_id, "proto::to");
     /// # assert_eq!(record.from_id, "proto::from");
-    /// # assert!(matches!(record.record_type, OneOfrecord_type::no_session_context(NoSessionContextRecord { .. })));
+    /// # assert!(matches!(
+    /// #     record.record_type,
+    /// #     Some(RecordType::NoSessionContext(NoSessionContextRecord { .. }))),
+    /// # );
     /// ```
     #[rhai_fn(global)]
     #[must_use]
@@ -198,7 +209,8 @@ pub mod rhai_rusp_record {
 
     /// Designates the [`Record`] to be of type WebSocketConnectRecord
     /// ```
-    /// # use rusp_lib::usp_record::{mod_Record::OneOfrecord_type,WebSocketConnectRecord,Record};
+    /// # use rusp_lib::usp_record::record::RecordType;
+    /// # use rusp_lib::usp_record::{Record, WebSocketConnectRecord};
     /// // Rhai script
     /// # let script = r#"
     /// rusp::record_builder()
@@ -211,7 +223,10 @@ pub mod rhai_rusp_record {
     /// # let record = rhai_rusp::eval_rusp::<Record>(script).unwrap();
     /// # assert_eq!(record.to_id, "proto::to");
     /// # assert_eq!(record.from_id, "proto::from");
-    /// # assert_eq!(record.record_type, OneOfrecord_type::websocket_connect(WebSocketConnectRecord { }));
+    /// # assert_eq!(
+    /// #     record.record_type,
+    /// #     Some(RecordType::WebsocketConnect(WebSocketConnectRecord::default())),
+    /// # );
     /// ```
     #[rhai_fn(global)]
     #[must_use]
@@ -221,7 +236,9 @@ pub mod rhai_rusp_record {
 
     /// Designates the [`Record`] to be of type MQTTConnectRecord
     /// ```
-    /// # use rusp_lib::usp_record::{mod_Record::OneOfrecord_type,MQTTConnectRecord,mod_MQTTConnectRecord::MQTTVersion,Record};
+    /// # use rusp_lib::usp_record::mqtt_connect_record::MqttVersion;
+    /// # use rusp_lib::usp_record::record::RecordType;
+    /// # use rusp_lib::usp_record::Record;
     /// // Rhai script
     /// # let script = r#"
     /// rusp::record_builder()
@@ -233,7 +250,11 @@ pub mod rhai_rusp_record {
     /// # let record = rhai_rusp::eval_rusp::<Record>(script).unwrap();
     /// # assert_eq!(record.to_id, "proto::to");
     /// # assert_eq!(record.from_id, "proto::from");
-    /// # assert_eq!(record.record_type, OneOfrecord_type::mqtt_connect(MQTTConnectRecord { subscribed_topic: "/topic".into(), version: MQTTVersion::V5 }));
+    /// # assert!(matches!(
+    /// #     record.record_type,
+    /// #     Some(RecordType::MqttConnect(mqtt))
+    /// #         if mqtt.subscribed_topic == "/topic" && mqtt.version == MqttVersion::V5 as i32
+    /// # ));
     /// ```
     ///
     /// # Errors
@@ -245,19 +266,18 @@ pub mod rhai_rusp_record {
         version: &str,
         subscribed_topic: &str,
     ) -> Result<RecordBuilder, Box<EvalAltResult>> {
-        use usp_record::mod_MQTTConnectRecord::MQTTVersion;
+        use usp_record::mqtt_connect_record::MqttVersion;
 
-        let version = match version {
-            "V3_1_1" | "V5" => MQTTVersion::from(version),
-            _ => return Err("MQTT version must be either V3_1_1 or V5".into()),
-        };
-
+        let version = MqttVersion::from_str_name(version)
+            .ok_or("MQTT version must be either V3_1_1 or V5")?;
         Ok(builder.as_mqtt_connect_record(version, subscribed_topic.into()))
     }
 
     /// Designates the [`Record`] to be of type STOMPConnectRecord
     /// ```
-    /// # use rusp_lib::usp_record::{mod_Record::OneOfrecord_type,STOMPConnectRecord,mod_STOMPConnectRecord::STOMPVersion,Record};
+    /// # use rusp_lib::usp_record::record::RecordType;
+    /// # use rusp_lib::usp_record::stomp_connect_record::StompVersion;
+    /// # use rusp_lib::usp_record::Record;
     /// // Rhai script
     /// # let script = r#"
     /// rusp::record_builder()
@@ -269,7 +289,12 @@ pub mod rhai_rusp_record {
     /// # let record = rhai_rusp::eval_rusp::<Record>(script).unwrap();
     /// # assert_eq!(record.to_id, "proto::to");
     /// # assert_eq!(record.from_id, "proto::from");
-    /// # assert_eq!(record.record_type, OneOfrecord_type::stomp_connect(STOMPConnectRecord { subscribed_destination: "/dest".into(), version: STOMPVersion::V1_2 }));
+    /// # assert!(matches!(
+    /// #     record.record_type,
+    /// #     Some(RecordType::StompConnect(stomp))
+    /// #         if stomp.subscribed_destination == "/dest"
+    /// #             && stomp.version == StompVersion::V12 as i32
+    /// # ));
     /// ```
     ///
     /// # Errors
@@ -281,19 +306,16 @@ pub mod rhai_rusp_record {
         version: &str,
         subscribed_destination: &str,
     ) -> Result<RecordBuilder, Box<EvalAltResult>> {
-        use usp_record::mod_STOMPConnectRecord::STOMPVersion;
+        use usp_record::stomp_connect_record::StompVersion;
 
-        let version = match version {
-            "V1_2" => STOMPVersion::from(version),
-            _ => return Err("STOMP version must be V1_2".into()),
-        };
-
+        let version = StompVersion::from_str_name(version).ok_or("STOMP version must be V1_2")?;
         Ok(builder.as_stomp_connect_record(version, subscribed_destination.into()))
     }
 
     /// Designates the [`Record`] to be of type DisconnectRecord
     /// ```
-    /// # use rusp_lib::usp_record::{mod_Record::OneOfrecord_type,DisconnectRecord,Record};
+    /// # use rusp_lib::usp_record::record::RecordType;
+    /// # use rusp_lib::usp_record::Record;
     /// // Rhai script
     /// # let script = r#"
     /// rusp::record_builder()
@@ -305,7 +327,11 @@ pub mod rhai_rusp_record {
     /// # let record = rhai_rusp::eval_rusp::<Record>(script).unwrap();
     /// # assert_eq!(record.to_id, "proto::to");
     /// # assert_eq!(record.from_id, "proto::from");
-    /// # assert_eq!(record.record_type, OneOfrecord_type::disconnect(DisconnectRecord { reason: "Bye".into(), reason_code: 0 }));
+    /// # assert!(matches!(
+    /// #     record.record_type,
+    /// #     Some(RecordType::Disconnect(disc))
+    /// #         if disc.reason == "Bye" && disc.reason_code == 0
+    /// # ));
     /// ```
     #[rhai_fn(global)]
     #[must_use]
@@ -319,7 +345,8 @@ pub mod rhai_rusp_record {
 
     /// Designates the [`Record`] to be of type UDSConnectRecord
     /// ```
-    /// # use rusp_lib::usp_record::{mod_Record::OneOfrecord_type,UDSConnectRecord,Record};
+    /// # use rusp_lib::usp_record::record::RecordType;
+    /// # use rusp_lib::usp_record::{Record, UdsConnectRecord};
     /// // Rhai script
     /// # let script = r#"
     /// rusp::record_builder()
@@ -331,7 +358,10 @@ pub mod rhai_rusp_record {
     /// # let record = rhai_rusp::eval_rusp::<Record>(script).unwrap();
     /// # assert_eq!(record.to_id, "proto::to");
     /// # assert_eq!(record.from_id, "proto::from");
-    /// # assert_eq!(record.record_type, OneOfrecord_type::uds_connect(UDSConnectRecord {}));
+    /// # assert_eq!(
+    /// #     record.record_type,
+    /// #     Some(RecordType::UdsConnect(UdsConnectRecord::default())),
+    /// # );
     /// ```
     #[rhai_fn(global)]
     #[must_use]
@@ -533,9 +563,8 @@ pub mod rhai_rusp_delete {
 /// ```
 #[export_module]
 pub mod rhai_rusp_deleteresp {
-    use usp_builder::{
-        DeleteRespBuilder, DeleteRespUnaffectedPathError, DeletedObjectResultsBuilder,
-    };
+    use rusp_lib::usp::delete_resp::UnaffectedPathError;
+    use usp_builder::{DeleteRespBuilder, DeletedObjectResultsBuilder};
 
     /// Sets up a new USP `DeleteRespBuilder`
     #[must_use]
@@ -588,21 +617,29 @@ pub mod rhai_rusp_deleteresp {
         let unaffected_path_errs = unaffected_path_errs
             .into_iter()
             .map(|p| {
-                let el = p.try_cast::<Array>()
+                let mut el = p.try_cast::<Array>()
                     .ok_or_else(|| "Expected to have an array of arrays [param: &str, err_code: u32, err_msg: &str]".to_string())?;
-                let el0 = el.first()
-                    .and_then(|el| el.clone().try_cast::<String>())
+                let unaffected_path = el.first_mut()
+                    .and_then(|el| el.take().try_cast::<String>())
                     .ok_or_else(|| "param (#1) needs to be a string".to_string())?;
-                let el1 = el.get(1)
-                    .and_then(|el| el.clone().try_cast::<i64>())
+                let err_code = el.get_mut(1)
+                    .and_then(|el| el.take().try_cast::<i64>())
+                    .map(|el| u32::try_from(el).unwrap_or(7003))
                     .ok_or_else(|| "err_code (#2) needs to be a u32".to_string())?;
-                let el2 = el.get(2)
-                    .and_then(|el| el.clone().try_cast::<String>())
+                let err_msg = el.get_mut(2)
+                    .and_then(|el| el.take().try_cast::<String>())
                     .ok_or_else(|| "err_msg (#3) needs to be a string".to_string())?;
 
-                    Ok(DeleteRespUnaffectedPathError{unaffected_path: el0, err_code: u32::try_from(el1).unwrap_or(7003), err_msg: el2 })
+                Ok(fru!(
+                    UnaffectedPathError {
+                        unaffected_path,
+                        err_code,
+                        err_msg,
+                        ..
+                    }
+                ))
             })
-            .collect::<Result<Vec<DeleteRespUnaffectedPathError>, Box<EvalAltResult>>>()?;
+            .collect::<Result<Vec<_>, Box<EvalAltResult>>>()?;
 
         Ok(DeletedObjectResultsBuilder::new(requested_path.into())
             .set_success(affected_paths, unaffected_path_errs))
@@ -951,16 +988,16 @@ pub mod rhai_rusp_set {
         let param_settings = param_settings
             .into_iter()
             .map(|p| {
-                let el = p.try_cast::<Array>()
+                let mut el = p.try_cast::<Array>()
                     .ok_or_else(|| "Expected to have an array of arrays [param: &str, value: &str, required: bool]".to_string())?;
-                let el0 = el.first()
-                    .and_then(|el| el.clone().try_cast::<String>())
+                let el0 = el.first_mut()
+                    .and_then(|el| el.take().try_cast::<String>())
                     .ok_or_else(|| "param (#1) needs to be a string".to_string())?;
-                let el1 = el.get(1)
-                    .and_then(|el| el.clone().try_cast::<String>())
+                let el1 = el.get_mut(1)
+                    .and_then(|el| el.take().try_cast::<String>())
                     .ok_or_else(|| "value (#2) needs to be a string".to_string())?;
-                let el2 = el.get(2)
-                    .and_then(|el| el.clone().try_cast::<bool>())
+                let el2 = el.get_mut(2)
+                    .and_then(|el| el.take().try_cast::<bool>())
                     .ok_or_else(|| "required (#3) needs to be a bool".to_string())?;
 
                 Ok((el0, el1, el2))
@@ -1050,16 +1087,16 @@ pub mod rhai_rusp_setresp {
         let param_errs = param_errs
             .into_iter()
             .map(|p| {
-                let el = p.try_cast::<Array>()
+                let mut el = p.try_cast::<Array>()
                     .ok_or_else(|| "Expected to have an array of arrays [param: &str, err_code: u32, err_msg: &str]".to_string())?;
-                let el0 = el.first()
-                    .and_then(|el| el.clone().try_cast::<String>())
+                let el0 = el.first_mut()
+                    .and_then(|el| el.take().try_cast::<String>())
                     .ok_or_else(|| "param (#1) needs to be a string".to_string())?;
-                let el1 = el.get(1)
-                    .and_then(|el| el.clone().try_cast::<i64>())
+                let el1 = el.get_mut(1)
+                    .and_then(|el| el.take().try_cast::<i64>())
                     .ok_or_else(|| "err_code (#2) needs to be a u32".to_string())?;
-                let el2 = el.get(2)
-                    .and_then(|el| el.clone().try_cast::<String>())
+                let el2 = el.get_mut(2)
+                    .and_then(|el| el.take().try_cast::<String>())
                     .ok_or_else(|| "err_msg (#3) needs to be a string".to_string())?;
 
                 Ok(SetRespParameterError::new(el0, u32::try_from(el1).unwrap_or(7003), Some(el2)))
@@ -1101,16 +1138,16 @@ pub mod rhai_rusp_setresp {
         let param_errs = param_errs
             .into_iter()
             .map(|p| {
-                let el = p.try_cast::<Array>()
+                let mut el = p.try_cast::<Array>()
                     .ok_or_else(|| "Expected to have an array of arrays [param: &str, err_code: u32, err_msg: &str]".to_string())?;
-                let el0 = el.first()
-                    .and_then(|el| el.clone().try_cast::<String>())
+                let el0 = el.first_mut()
+                    .and_then(|el| el.take().try_cast::<String>())
                     .ok_or_else(|| "param (#1) needs to be a string".to_string())?;
-                let el1 = el.get(1)
-                    .and_then(|el| el.clone().try_cast::<i64>())
+                let el1 = el.get_mut(1)
+                    .and_then(|el| el.take().try_cast::<i64>())
                     .ok_or_else(|| "err_code (#2) needs to be a u32".to_string())?;
-                let el2 = el.get(2)
-                    .and_then(|el| el.clone().try_cast::<String>())
+                let el2 = el.get_mut(2)
+                    .and_then(|el| el.take().try_cast::<String>())
                     .ok_or_else(|| "err_msg (#3) needs to be a string".to_string())?;
 
                 Ok(SetRespParameterError::new(el0, u32::try_from(el1).unwrap_or(7003), Some(el2)))
@@ -1193,16 +1230,16 @@ pub mod rhai_rusp_error {
         let param_errs = param_errs
             .into_iter()
             .map(|p| {
-                let el = p.try_cast::<Array>()
+                let mut el = p.try_cast::<Array>()
                     .ok_or_else(|| "Expected to have an array of arrays [param: &str, err_code: u32, err_msg: &str]".to_string())?;
-                let el0 = el.first()
-                    .and_then(|el| el.clone().try_cast::<String>())
+                let el0 = el.first_mut()
+                    .and_then(|el| el.take().try_cast::<String>())
                     .ok_or_else(|| "param (#1) needs to be a string".to_string())?;
-                let el1 = el.get(1)
-                    .and_then(|el| el.clone().try_cast::<i64>())
+                let el1 = el.get_mut(1)
+                    .and_then(|el| el.take().try_cast::<i64>())
                     .ok_or_else(|| "err_code (#2) needs to be a u32".to_string())?;
-                let el2 = el.get(2)
-                    .and_then(|el| el.clone().try_cast::<String>())
+                let el2 = el.get_mut(2)
+                    .and_then(|el| el.take().try_cast::<String>())
                     .ok_or_else(|| "err_msg (#3) needs to be a string".to_string())?;
 
                 Ok((el0, u32::try_from(el1).unwrap_or(7003), el2))
@@ -1521,6 +1558,7 @@ pub mod rhai_rusp_getsupporteddm {
 /// ```
 #[export_module]
 pub mod rhai_rusp_getsupporteddmresp {
+    use rusp_lib::usp::get_supported_dm_resp::SupportedUniqueKeySet;
     use usp_builder::{
         GSDMCommandResult, GSDMEventResult, GSDMParamResult, GSDMReqObjectResultBuilder,
         GSDMSupportedObjectResultBuilder, GetSupportedDMRespBuilder,
@@ -1674,8 +1712,8 @@ pub mod rhai_rusp_getsupporteddmresp {
 
     /// # Errors
     ///
-    /// This function will return `Err` if the provided `unique_key_sets` cannot be converted into
-    /// an array of type `String`.
+    /// This function will return `Err` if the provided `unique_key_sets` elements cannot be
+    /// converted into an array of `String`s.
     #[rhai_fn(global, return_raw)]
     pub fn with_unique_key_sets(
         builder: GSDMSupportedObjectResultBuilder,
@@ -1684,17 +1722,18 @@ pub mod rhai_rusp_getsupporteddmresp {
         let unique_key_sets = unique_key_sets
             .into_iter()
             .map(|p| {
-                p.try_cast::<Array>()
+                let key_names = p
+                    .try_cast::<Array>()
                     .ok_or_else(|| "Expected to have an array of arrays of string".to_string())?
-                    .iter()
+                    .into_iter()
                     .map(|el| {
-                        el.clone()
-                            .try_cast::<String>()
+                        el.try_cast::<String>()
                             .ok_or_else(|| "param needs to be a string".to_string())
                     })
-                    .collect::<Result<Vec<String>, _>>()
+                    .collect::<Result<Vec<_>, _>>()?;
+                Ok::<_, Box<EvalAltResult>>(fru!(SupportedUniqueKeySet { key_names, .. }))
             })
-            .collect::<Result<Vec<Vec<String>>, _>>()?;
+            .collect::<Result<Vec<_>, _>>()?;
         Ok(builder.with_unique_key_sets(unique_key_sets))
     }
 
@@ -2096,6 +2135,7 @@ pub mod rhai_rusp_getsupportedprotocolresp {
 /// ```
 #[export_module]
 pub mod rhai_rusp_add {
+    use rusp_lib::usp::add::CreateParamSetting;
     use usp_builder::{AddBuilder, CreateObjectBuilder};
 
     /// Sets up a new USP `AddBuilder`
@@ -2135,21 +2175,28 @@ pub mod rhai_rusp_add {
         let param_settings = param_settings
             .into_iter()
             .map(|p| {
-                let el = p.try_cast::<Array>()
+                let mut el = p.try_cast::<Array>()
                     .ok_or_else(|| "Expected to have an array of arrays [param: &str, value: &str, required: bool]".to_string())?;
-                let el0 = el.first()
-                    .and_then(|el| el.clone().try_cast::<String>())
+                let param = el.first_mut()
+                    .and_then(|el| el.take().try_cast::<String>())
                     .ok_or_else(|| "param (#1) needs to be a string".to_string())?;
-                let el1 = el.get(1)
-                    .and_then(|el| el.clone().try_cast::<String>())
+                let value = el.get_mut(1)
+                    .and_then(|el| el.take().try_cast::<String>())
                     .ok_or_else(|| "value (#2) needs to be a string".to_string())?;
-                let el2 = el.get(2)
-                    .and_then(|el| el.clone().try_cast::<bool>())
+                let required = el.get_mut(2)
+                    .and_then(|el| el.take().try_cast::<bool>())
                     .ok_or_else(|| "required (#3) needs to be a bool".to_string())?;
 
-                Ok((el0, el1, el2))
+                Ok(fru!(
+                    CreateParamSetting {
+                        param,
+                        value,
+                        required,
+                        ..
+                    }
+                ))
             })
-            .collect::<Result<Vec<(String, String, bool)>, Box<EvalAltResult>>>()?;
+            .collect::<Result<Vec<_>, Box<EvalAltResult>>>()?;
         builder = builder.with_param_settings(param_settings);
 
         Ok(builder)
@@ -2190,9 +2237,8 @@ pub mod rhai_rusp_add {
 /// ```
 #[export_module]
 pub mod rhai_rusp_addresp {
-    use usp_builder::{
-        AddOperationStatus, AddRespBuilder, AddRespParameterError, CreatedObjectResultsBuilder,
-    };
+    use rusp_lib::usp::add_resp::ParameterError;
+    use usp_builder::{AddOperationStatus, AddRespBuilder, CreatedObjectResultsBuilder};
 
     /// Sets up a new USP `AddRespBuilder`
     #[must_use]
@@ -2239,21 +2285,29 @@ pub mod rhai_rusp_addresp {
         let param_errs = param_errs
             .into_iter()
             .map(|p| {
-                let el = p.try_cast::<Array>()
+                let mut el = p.try_cast::<Array>()
                     .ok_or_else(|| "Expected to have an array of arrays [param: &str, err_code: u32, err_msg: &str]".to_string())?;
-                let el0 = el.first()
-                    .and_then(|el| el.clone().try_cast::<String>())
+                let param = el.first_mut()
+                    .and_then(|el| el.take().try_cast::<String>())
                     .ok_or_else(|| "param (#1) needs to be a string".to_string())?;
-                let el1 = el.get(1)
-                    .and_then(|el| el.clone().try_cast::<i64>())
+                let err_code = el.get_mut(1)
+                    .and_then(|el| el.take().try_cast::<i64>())
+                    .map(|el| u32::try_from(el).unwrap_or(7003))
                     .ok_or_else(|| "err_code (#2) needs to be a u32".to_string())?;
-                let el2 = el.get(2)
-                    .and_then(|el| el.clone().try_cast::<String>())
+                let err_msg = el.get_mut(2)
+                    .and_then(|el| el.take().try_cast::<String>())
                     .ok_or_else(|| "err_msg (#3) needs to be a string".to_string())?;
 
-                Ok(AddRespParameterError{param: el0, err_code: u32::try_from(el1).unwrap_or(7003) , err_msg: el2 })
+                Ok(fru!(
+                    ParameterError {
+                        param,
+                        err_code,
+                        err_msg,
+                        ..
+                    }
+                ))
             })
-            .collect::<Result<Vec<AddRespParameterError>, Box<EvalAltResult>>>()?;
+            .collect::<Result<Vec<_>, Box<EvalAltResult>>>()?;
 
         let unique_keys = unique_keys
             .iter()
@@ -2781,7 +2835,7 @@ pub mod rhai_rusp {
 
     use rusp_lib::usp_decoder::{try_decode_msg, try_decode_record};
     use usp_builder::{MsgBuilder, RecordBuilder};
-    use usp_record::mod_Record::OneOfrecord_type;
+    use usp_record::record::RecordType;
 
     /// Creates a new [`MsgBuilder`] with the given message [`Body`]. This is a shortcut to directly
     /// chain operations without using nested calls.
@@ -2836,13 +2890,13 @@ pub mod rhai_rusp {
     ///  msg.to_string()
     /// # "#;
     /// # let msg = rhai_rusp::eval_rusp::<String>(script).unwrap();
-    /// # assert_eq!(msg, "{\n  \"version\": \"1.4\",\n  \"to_id\": \"proto::to\",\n  \"from_id\": \"proto::from\",\n  \"originator_id\": \"\",\n  \"destination_id\": \"\",\n  \"payload_security\": \"PLAINTEXT\",\n  \"mac_signature\": [],\n  \"sender_cert\": [],\n  \"payload\": {\n    \"Header\": {\n      \"msg_id\": \"id\",\n      \"msg_type\": \"GET\"\n    },\n    \"Body\": {\n      \"Request\": {\n        \"Get\": {\n          \"param_paths\": [\n            \"Device.\"\n          ],\n          \"max_depth\": 0\n        }\n      }\n    }\n  }\n}");
+    /// # assert_eq!(msg, "{\n  \"version\": \"1.5\",\n  \"to_id\": \"proto::to\",\n  \"from_id\": \"proto::from\",\n  \"originator_id\": \"\",\n  \"destination_id\": \"\",\n  \"payload_security\": \"PLAINTEXT\",\n  \"mac_signature\": [],\n  \"sender_cert\": [],\n  \"payload\": {\n    \"Header\": {\n      \"msg_id\": \"id\",\n      \"msg_type\": \"GET\"\n    },\n    \"Body\": {\n      \"Request\": {\n        \"Get\": {\n          \"param_paths\": [\n            \"Device.\"\n          ],\n          \"max_depth\": 0\n        }\n      }\n    }\n  }\n}");
     /// ```
     ///
     /// This example will return a JSON output like:
     /// ```text
     /// {
-    ///   "version": "1.4",
+    ///   "version": "1.5",
     ///   "to_id": "proto::to",
     ///   "from_id": "proto::from",
     ///   "payload_security": "PLAINTEXT",
@@ -2890,13 +2944,13 @@ pub mod rhai_rusp {
     ///  msg.to_string()
     /// # "#;
     /// # let msg = rhai_rusp::eval_rusp::<String>(script).unwrap();
-    /// # assert_eq!(msg, "{\n  \"version\": \"1.4\",\n  \"to_id\": \"proto::to\",\n  \"from_id\": \"proto::from\",\n  \"originator_id\": \"\",\n  \"destination_id\": \"\",\n  \"payload_security\": \"PLAINTEXT\",\n  \"mac_signature\": [],\n  \"sender_cert\": [],\n  \"payload\": {\n    \"Header\": {\n      \"msg_id\": \"id\",\n      \"msg_type\": \"GET\"\n    },\n    \"Body\": {\n      \"Request\": {\n        \"Get\": {\n          \"param_paths\": [\n            \"Device.\"\n          ],\n          \"max_depth\": 0\n        }\n      }\n    }\n  }\n}");
+    /// # assert_eq!(msg, "{\n  \"version\": \"1.5\",\n  \"to_id\": \"proto::to\",\n  \"from_id\": \"proto::from\",\n  \"originator_id\": \"\",\n  \"destination_id\": \"\",\n  \"payload_security\": \"PLAINTEXT\",\n  \"mac_signature\": [],\n  \"sender_cert\": [],\n  \"payload\": {\n    \"Header\": {\n      \"msg_id\": \"id\",\n      \"msg_type\": \"GET\"\n    },\n    \"Body\": {\n      \"Request\": {\n        \"Get\": {\n          \"param_paths\": [\n            \"Device.\"\n          ],\n          \"max_depth\": 0\n        }\n      }\n    }\n  }\n}");
     /// ```
     ///
     /// This example will return a JSON output like:
     /// ```text
     /// {
-    ///   "version": "1.4",
+    ///   "version": "1.5",
     ///   "to_id": "proto::to",
     ///   "from_id": "proto::from",
     ///   "payload_security": "PLAINTEXT",
@@ -3515,11 +3569,11 @@ pub mod rhai_rusp {
     #[rhai_fn(global, name = "extract_msg")]
     pub fn record_extract_msg(record: &mut Record) -> Dynamic {
         match &mut record.record_type {
-            OneOfrecord_type::session_context(ctx) => {
+            Some(RecordType::SessionContext(ctx)) => {
                 let payload = ctx.payload_flatten();
                 Dynamic::from_blob(mem::take(payload))
             }
-            OneOfrecord_type::no_session_context(ctx) => {
+            Some(RecordType::NoSessionContext(ctx)) => {
                 Dynamic::from_blob(mem::take(&mut ctx.payload))
             }
             _ => Dynamic::UNIT,
@@ -3588,7 +3642,7 @@ pub mod rhai_rusp {
             .read_to_end(&mut contents)
             .map_err(|e| e.to_string())?;
         let record = try_decode_record(&contents).map_err(|e| e.to_string())?;
-        if record.record_type == OneOfrecord_type::None {
+        if record.record_type.is_none() {
             Err("Protobuf file doesn't contain a valid USP Record")?;
         }
         Ok(record)
@@ -3615,7 +3669,7 @@ pub mod rhai_rusp {
             .map(|mut f| f.read_to_end(&mut contents))
             .map_err(|e| e.to_string())?;
         let record = try_decode_record(&contents).map_err(|e| e.to_string())?;
-        if record.record_type == OneOfrecord_type::None {
+        if record.record_type.is_none() {
             Err("Protobuf file doesn't contain a valid USP Record")?;
         }
         Ok(record)
