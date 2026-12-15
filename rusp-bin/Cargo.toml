@@ -19,7 +19,7 @@ clap = { version = "4", features = ["derive"] }
 rusp-lib = { workspace = true }
 rhai-rusp = { workspace = true }
 serde_json = { workspace = true }
-rhai-rand = "0.1.6"
+rhai-rand = "0.2.0"
 argh = { workspace = true }
 
 [[bin]]
