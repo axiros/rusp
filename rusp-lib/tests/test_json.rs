@@ -1,6 +1,6 @@
 mod tests {
     use rusp_lib::usp_decoder::try_decode_record;
-    use serde_json::{json, Value};
+    use serde_json::{Value, json};
 
     #[test]
     fn simple_notify() {

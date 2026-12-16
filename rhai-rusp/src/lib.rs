@@ -3,8 +3,8 @@
 //! manipulation of [`USP`](https://usp.technology) protocol communication primitives.
 use rhai::def_package;
 use rhai::{
-    plugin::{combine_with_exported_module, export_module, mem, Dynamic, EvalAltResult},
     Array, Blob, Map, Variant,
+    plugin::{Dynamic, EvalAltResult, combine_with_exported_module, export_module, mem},
 };
 use rusp_lib::fru;
 use rusp_lib::usp::{Body, Msg};
@@ -35,7 +35,7 @@ pub fn eval_rusp<T>(str: &str) -> Result<T, String>
 where
     T: Variant + Clone,
 {
-    use rhai::{packages::Package, Engine};
+    use rhai::{Engine, packages::Package};
 
     let mut engine = Engine::new();
     engine.register_static_module("rusp", RuspPackage::new().as_shared_module());
@@ -1161,11 +1161,11 @@ pub mod rhai_rusp_setresp {
 
         Ok(UpdatedObjectResultsBuilder::new(
             requested_path.into(),
-            SetOperationStatus::new().set_success(vec![SetOperationSuccessBuilder::new(
-                affected_path.into(),
-            )
-            .with_updated_params(updated_params)
-            .with_param_errs(param_errs)]),
+            SetOperationStatus::new().set_success(vec![
+                SetOperationSuccessBuilder::new(affected_path.into())
+                    .with_updated_params(updated_params)
+                    .with_param_errs(param_errs),
+            ]),
         ))
     }
 

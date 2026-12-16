@@ -1,7 +1,7 @@
 use crate::usp::body::MsgBody;
 use crate::usp::register::RegistrationPath;
-use crate::usp::register_resp::registered_path_result::OperationStatus;
 use crate::usp::register_resp::RegisteredPathResult;
+use crate::usp::register_resp::registered_path_result::OperationStatus;
 use crate::usp::request::ReqType;
 use crate::usp::response::RespType;
 use crate::usp::{Body, Register, RegisterResp, Request, Response};

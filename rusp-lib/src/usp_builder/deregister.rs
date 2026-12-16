@@ -1,6 +1,6 @@
 use crate::usp::body::MsgBody;
-use crate::usp::deregister_resp::deregistered_path_result::OperationStatus;
 use crate::usp::deregister_resp::DeregisteredPathResult;
+use crate::usp::deregister_resp::deregistered_path_result::OperationStatus;
 use crate::usp::request::ReqType;
 use crate::usp::response::RespType;
 use crate::usp::{Body, Deregister, DeregisterResp, Request, Response};

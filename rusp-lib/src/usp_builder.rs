@@ -59,10 +59,10 @@ mod tests {
 
     use std::collections::HashMap;
 
+    use crate::usp::Response;
     use crate::usp::add::CreateParamSetting;
     use crate::usp::body::MsgBody;
     use crate::usp::response::RespType;
-    use crate::usp::Response;
     use crate::usp_decoder::try_decode_msg;
 
     #[test]

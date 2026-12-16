@@ -1,9 +1,9 @@
-use crate::usp::body::MsgBody;
-use crate::usp::request::ReqType;
-use crate::usp::response::RespType;
 use crate::usp::Body;
 use crate::usp::Header;
 use crate::usp::Msg;
+use crate::usp::body::MsgBody;
+use crate::usp::request::ReqType;
+use crate::usp::response::RespType;
 
 use anyhow::anyhow;
 use anyhow::{Context, Result};

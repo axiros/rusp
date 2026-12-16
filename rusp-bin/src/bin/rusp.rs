@@ -5,7 +5,7 @@ use rusp_lib as rusp;
 use clap::{Parser, Subcommand};
 use std::collections::HashMap;
 use std::fs::File;
-use std::io::{stdin, stdout, BufReader, Read, Write};
+use std::io::{BufReader, Read, Write, stdin, stdout};
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
@@ -444,7 +444,7 @@ fn main() -> Result<()> {
             _sequence_id,
             _expected_id,
             _retransmit_id,
-        } =>Err(anyhow::anyhow!(
+        } => Err(anyhow::anyhow!(
             "Support for encoding messages has been removed in rusp 1.0, use the new rusp-run command instead"
         )),
         RuspAction::CreateMQTTConnectRecord {

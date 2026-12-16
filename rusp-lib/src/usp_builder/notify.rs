@@ -194,8 +194,8 @@ impl NotifyBuilder {
     }
 
     pub fn build(self) -> Result<Body> {
-        use crate::usp::notify::operation_complete::{CommandFailure, OperationResp, OutputArgs};
         use crate::usp::notify::Notification;
+        use crate::usp::notify::operation_complete::{CommandFailure, OperationResp, OutputArgs};
 
         let notify_type = self
             .notify_type
