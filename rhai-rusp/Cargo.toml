@@ -2,8 +2,8 @@
 authors = ["Daniel Egger <daniel.egger@axiros.com>", "Axiros GmbH"]
 description = "Rhai bindings for the Rust USP toolkit"
 name = "rhai-rusp"
-edition = "2021"
-license = "BSD-3-Clause"
+edition.workspace = true
+license.workspace = true
 readme = "README.md"
 repository = "https://github.com/axiros/rusp"
 version = "1.0.1"

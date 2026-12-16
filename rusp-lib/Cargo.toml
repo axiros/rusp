@@ -1,8 +1,8 @@
 [package]
 authors = ["Daniel Egger <daniel.egger@axiros.com>", "Axiros GmbH"]
 description = "The Rust USP toolkit"
-edition = "2021"
-license = "BSD-3-Clause"
+edition.workspace = true
+license.workspace = true
 name = "rusp-lib"
 readme = "README.md"
 repository = "https://github.com/axiros/rusp"

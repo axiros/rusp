@@ -1,6 +1,10 @@
 [workspace]
-resolver = "2"
+resolver = "3"
 members = ["rusp-lib", "rusp-bin", "rhai-rusp", "xtask"]
+
+[workspace.package]
+edition = "2024"
+license = "BSD-3-Clause"
 
 [workspace.dependencies]
 rusp-lib = { version = "1", path = "rusp-lib" }

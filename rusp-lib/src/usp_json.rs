@@ -4,20 +4,20 @@ use crate::usp::get_supported_dm_resp::{
     CmdType, ObjAccessType, ParamAccessType, ParamValueType, ValueChangeType,
 };
 use crate::usp::{
-    add, add_resp, body, delete_resp, deregister_resp, error, get_instances_resp, get_resp,
-    get_supported_dm_resp, header, notify, operate_resp, register, register_resp, request,
-    response, set, set_resp, Add, AddResp, Body, Delete, DeleteResp, Deregister, DeregisterResp,
-    Error, Get, GetInstances, GetInstancesResp, GetResp, GetSupportedDm, GetSupportedDmResp,
-    GetSupportedProtocol, GetSupportedProtocolResp, Header, Msg, Notify, NotifyResp, Operate,
-    OperateResp, Register, RegisterResp, Request, Response, Set, SetResp,
+    Add, AddResp, Body, Delete, DeleteResp, Deregister, DeregisterResp, Error, Get, GetInstances,
+    GetInstancesResp, GetResp, GetSupportedDm, GetSupportedDmResp, GetSupportedProtocol,
+    GetSupportedProtocolResp, Header, Msg, Notify, NotifyResp, Operate, OperateResp, Register,
+    RegisterResp, Request, Response, Set, SetResp, add, add_resp, body, delete_resp,
+    deregister_resp, error, get_instances_resp, get_resp, get_supported_dm_resp, header, notify,
+    operate_resp, register, register_resp, request, response, set, set_resp,
 };
 use crate::usp_record::mqtt_connect_record::MqttVersion;
 use crate::usp_record::record::PayloadSecurity;
 use crate::usp_record::session_context_record::PayloadSarState;
 use crate::usp_record::stomp_connect_record::StompVersion;
 use crate::usp_record::{
-    record, DisconnectRecord, MqttConnectRecord, Record, SessionContextRecord, StompConnectRecord,
-    WebSocketConnectRecord,
+    DisconnectRecord, MqttConnectRecord, Record, SessionContextRecord, StompConnectRecord,
+    WebSocketConnectRecord, record,
 };
 use header::MsgType;
 
@@ -165,7 +165,7 @@ impl Serialize for MqttVersion {
     where
         S: Serializer,
     {
-        use MqttVersion::{V311, V5};
+        use MqttVersion::{V5, V311};
 
         let (value, index) = match self {
             V311 => ("V3_1_1", 0),
@@ -313,9 +313,9 @@ impl Serialize for Body {
         use body::MsgBody;
         let mut state = serializer.serialize_struct("Body", 1)?;
         match &self.msg_body {
-            Some(MsgBody::Request(ref m)) => state.serialize_field("Request", m)?,
-            Some(MsgBody::Response(ref m)) => state.serialize_field("Response", m)?,
-            Some(MsgBody::Error(ref m)) => state.serialize_field("Error", m)?,
+            Some(MsgBody::Request(m)) => state.serialize_field("Request", m)?,
+            Some(MsgBody::Response(m)) => state.serialize_field("Response", m)?,
+            Some(MsgBody::Error(m)) => state.serialize_field("Error", m)?,
             None => Err(serde::ser::Error::custom("USP Msg without body?!?"))?,
         }
         state.end()
@@ -330,19 +330,19 @@ impl Serialize for Request {
         use request::ReqType;
         let mut state = serializer.serialize_struct("Request", 1)?;
         match &self.req_type {
-            Some(ReqType::Get(ref m)) => state.serialize_field("Get", &m)?,
-            Some(ReqType::GetSupportedDm(ref m)) => state.serialize_field("GetSupportedDM", &m)?,
-            Some(ReqType::GetInstances(ref m)) => state.serialize_field("GetInstances", &m)?,
-            Some(ReqType::Set(ref m)) => state.serialize_field("Set", &m)?,
-            Some(ReqType::Add(ref m)) => state.serialize_field("Add", &m)?,
-            Some(ReqType::Delete(ref m)) => state.serialize_field("Delete", &m)?,
-            Some(ReqType::Operate(ref m)) => state.serialize_field("Operate", &m)?,
-            Some(ReqType::Notify(ref m)) => state.serialize_field("Notify", &m)?,
-            Some(ReqType::GetSupportedProtocol(ref m)) => {
-                state.serialize_field("GetSupportedProtocol", &m)?
+            Some(ReqType::Get(m)) => state.serialize_field("Get", m)?,
+            Some(ReqType::GetSupportedDm(m)) => state.serialize_field("GetSupportedDM", m)?,
+            Some(ReqType::GetInstances(m)) => state.serialize_field("GetInstances", m)?,
+            Some(ReqType::Set(m)) => state.serialize_field("Set", m)?,
+            Some(ReqType::Add(m)) => state.serialize_field("Add", m)?,
+            Some(ReqType::Delete(m)) => state.serialize_field("Delete", m)?,
+            Some(ReqType::Operate(m)) => state.serialize_field("Operate", m)?,
+            Some(ReqType::Notify(m)) => state.serialize_field("Notify", m)?,
+            Some(ReqType::GetSupportedProtocol(m)) => {
+                state.serialize_field("GetSupportedProtocol", m)?
             }
-            Some(ReqType::Register(ref m)) => state.serialize_field("Register", &m)?,
-            Some(ReqType::Deregister(ref m)) => state.serialize_field("Deregister", &m)?,
+            Some(ReqType::Register(m)) => state.serialize_field("Register", m)?,
+            Some(ReqType::Deregister(m)) => state.serialize_field("Deregister", m)?,
             None => Err(serde::ser::Error::custom("USP Request Msg without type?!?"))?,
         }
         state.end()
@@ -357,23 +357,21 @@ impl Serialize for Response {
         use response::RespType;
         let mut state = serializer.serialize_struct("Response", 1)?;
         match &self.resp_type {
-            Some(RespType::GetResp(ref m)) => state.serialize_field("GetResp", &m)?,
-            Some(RespType::GetSupportedDmResp(ref m)) => {
-                state.serialize_field("GetSupportedDMResp", &m)?
+            Some(RespType::GetResp(m)) => state.serialize_field("GetResp", m)?,
+            Some(RespType::GetSupportedDmResp(m)) => {
+                state.serialize_field("GetSupportedDMResp", m)?
             }
-            Some(RespType::GetInstancesResp(ref m)) => {
-                state.serialize_field("GetInstancesResp", &m)?
+            Some(RespType::GetInstancesResp(m)) => state.serialize_field("GetInstancesResp", m)?,
+            Some(RespType::SetResp(m)) => state.serialize_field("SetResp", m)?,
+            Some(RespType::AddResp(m)) => state.serialize_field("AddResp", m)?,
+            Some(RespType::DeleteResp(m)) => state.serialize_field("DeleteResp", m)?,
+            Some(RespType::OperateResp(m)) => state.serialize_field("OperateResp", m)?,
+            Some(RespType::NotifyResp(m)) => state.serialize_field("NotifyResp", m)?,
+            Some(RespType::GetSupportedProtocolResp(m)) => {
+                state.serialize_field("GetSupportedProtocolResp", m)?;
             }
-            Some(RespType::SetResp(ref m)) => state.serialize_field("SetResp", &m)?,
-            Some(RespType::AddResp(ref m)) => state.serialize_field("AddResp", &m)?,
-            Some(RespType::DeleteResp(ref m)) => state.serialize_field("DeleteResp", &m)?,
-            Some(RespType::OperateResp(ref m)) => state.serialize_field("OperateResp", &m)?,
-            Some(RespType::NotifyResp(ref m)) => state.serialize_field("NotifyResp", &m)?,
-            Some(RespType::GetSupportedProtocolResp(ref m)) => {
-                state.serialize_field("GetSupportedProtocolResp", &m)?;
-            }
-            Some(RespType::RegisterResp(ref m)) => state.serialize_field("RegisterResp", &m)?,
-            Some(RespType::DeregisterResp(ref m)) => state.serialize_field("DeregisterResp", &m)?,
+            Some(RespType::RegisterResp(m)) => state.serialize_field("RegisterResp", m)?,
+            Some(RespType::DeregisterResp(m)) => state.serialize_field("DeregisterResp", m)?,
             None => Err(serde::ser::Error::custom(
                 "USP Response Msg without type?!?",
             ))?,
@@ -486,14 +484,12 @@ impl Serialize for Notify {
         state.serialize_field("send_resp", &self.send_resp)?;
 
         match &self.notification {
-            Some(Notification::Event(ref m)) => state.serialize_field("event", &m)?,
-            Some(Notification::ValueChange(ref m)) => state.serialize_field("value_change", &m)?,
-            Some(Notification::ObjCreation(ref m)) => state.serialize_field("obj_creation", &m)?,
-            Some(Notification::ObjDeletion(ref m)) => state.serialize_field("obj_deletion", &m)?,
-            Some(Notification::OperComplete(ref m)) => {
-                state.serialize_field("oper_complete", &m)?
-            }
-            Some(Notification::OnBoardReq(ref m)) => state.serialize_field("on_board_req", &m)?,
+            Some(Notification::Event(m)) => state.serialize_field("event", m)?,
+            Some(Notification::ValueChange(m)) => state.serialize_field("value_change", m)?,
+            Some(Notification::ObjCreation(m)) => state.serialize_field("obj_creation", m)?,
+            Some(Notification::ObjDeletion(m)) => state.serialize_field("obj_deletion", m)?,
+            Some(Notification::OperComplete(m)) => state.serialize_field("oper_complete", m)?,
+            Some(Notification::OnBoardReq(m)) => state.serialize_field("on_board_req", m)?,
             None => Err(serde::ser::Error::custom("Unknown USP Notify type"))?,
         }
 
@@ -595,10 +591,8 @@ impl Serialize for notify::OperationComplete {
         state.serialize_field("command_key", &self.command_key)?;
 
         match &self.operation_resp {
-            Some(OperationResp::ReqOutputArgs(ref m)) => {
-                state.serialize_field("req_output_args", m)?
-            }
-            Some(OperationResp::CmdFailure(ref m)) => state.serialize_field("cmd_failure", m)?,
+            Some(OperationResp::ReqOutputArgs(m)) => state.serialize_field("req_output_args", m)?,
+            Some(OperationResp::CmdFailure(m)) => state.serialize_field("cmd_failure", m)?,
             None => Err(serde::ser::Error::custom(
                 "USP Msg OperationStatus is unknown?!?",
             ))?,
@@ -1037,8 +1031,8 @@ impl Serialize for set_resp::updated_object_result::OperationStatus {
         use set_resp::updated_object_result::operation_status::OperStatus;
         let mut state = serializer.serialize_struct("OperationStatus", 1)?;
         match &self.oper_status {
-            Some(OperStatus::OperSuccess(ref m)) => state.serialize_field("oper_success", m)?,
-            Some(OperStatus::OperFailure(ref m)) => state.serialize_field("oper_failure", m)?,
+            Some(OperStatus::OperSuccess(m)) => state.serialize_field("oper_success", m)?,
+            Some(OperStatus::OperFailure(m)) => state.serialize_field("oper_failure", m)?,
             None => Err(serde::ser::Error::custom(
                 "USP Msg OperationStatus is unknown?!?",
             ))?,
@@ -1129,11 +1123,9 @@ impl Serialize for operate_resp::OperationResult {
         let mut state = serializer.serialize_struct("OperationResult", 2)?;
         state.serialize_field("executed_command", &self.executed_command)?;
         match &self.operation_resp {
-            Some(OperationResp::ReqObjPath(ref m)) => state.serialize_field("req_obj_path", m)?,
-            Some(OperationResp::ReqOutputArgs(ref m)) => {
-                state.serialize_field("req_output_args", m)?
-            }
-            Some(OperationResp::CmdFailure(ref m)) => state.serialize_field("cmd_failure", m)?,
+            Some(OperationResp::ReqObjPath(m)) => state.serialize_field("req_obj_path", m)?,
+            Some(OperationResp::ReqOutputArgs(m)) => state.serialize_field("req_output_args", m)?,
+            Some(OperationResp::CmdFailure(m)) => state.serialize_field("cmd_failure", m)?,
             None => Err(serde::ser::Error::custom(
                 "USP Msg OperationStatus is unknown?!?",
             ))?,
@@ -1221,8 +1213,8 @@ impl Serialize for register_resp::registered_path_result::OperationStatus {
         use register_resp::registered_path_result::operation_status::OperStatus;
         let mut state = serializer.serialize_struct("OperationStatus", 1)?;
         match &self.oper_status {
-            Some(OperStatus::OperSuccess(ref m)) => state.serialize_field("oper_success", m)?,
-            Some(OperStatus::OperFailure(ref m)) => state.serialize_field("oper_failure", m)?,
+            Some(OperStatus::OperSuccess(m)) => state.serialize_field("oper_success", m)?,
+            Some(OperStatus::OperFailure(m)) => state.serialize_field("oper_failure", m)?,
             None => Err(serde::ser::Error::custom(
                 "USP Msg OperationStatus is unknown?!?",
             ))?,
@@ -1285,8 +1277,8 @@ impl Serialize for deregister_resp::deregistered_path_result::OperationStatus {
         use deregister_resp::deregistered_path_result::operation_status::OperStatus;
         let mut state = serializer.serialize_struct("OperationStatus", 1)?;
         match &self.oper_status {
-            Some(OperStatus::OperSuccess(ref m)) => state.serialize_field("oper_success", m)?,
-            Some(OperStatus::OperFailure(ref m)) => state.serialize_field("oper_failure", m)?,
+            Some(OperStatus::OperSuccess(m)) => state.serialize_field("oper_success", m)?,
+            Some(OperStatus::OperFailure(m)) => state.serialize_field("oper_failure", m)?,
             None => Err(serde::ser::Error::custom(
                 "USP Msg OperationStatus is unknown?!?",
             ))?,
@@ -1338,8 +1330,8 @@ impl Serialize for delete_resp::deleted_object_result::OperationStatus {
         use delete_resp::deleted_object_result::operation_status::OperStatus;
         let mut state = serializer.serialize_struct("OperationStatus", 1)?;
         match &self.oper_status {
-            Some(OperStatus::OperSuccess(ref m)) => state.serialize_field("oper_success", m)?,
-            Some(OperStatus::OperFailure(ref m)) => state.serialize_field("oper_failure", m)?,
+            Some(OperStatus::OperSuccess(m)) => state.serialize_field("oper_success", m)?,
+            Some(OperStatus::OperFailure(m)) => state.serialize_field("oper_failure", m)?,
             None => Err(serde::ser::Error::custom(
                 "USP Msg OperationStatus is unknown?!?",
             ))?,
@@ -1442,8 +1434,8 @@ impl Serialize for add_resp::created_object_result::OperationStatus {
         use add_resp::created_object_result::operation_status::OperStatus;
         let mut state = serializer.serialize_struct("OperationStatus", 1)?;
         match &self.oper_status {
-            Some(OperStatus::OperSuccess(ref m)) => state.serialize_field("oper_success", m)?,
-            Some(OperStatus::OperFailure(ref m)) => state.serialize_field("oper_failure", m)?,
+            Some(OperStatus::OperSuccess(m)) => state.serialize_field("oper_success", m)?,
+            Some(OperStatus::OperFailure(m)) => state.serialize_field("oper_failure", m)?,
             None => Err(serde::ser::Error::custom(
                 "USP Msg OperationStatus is unknown?!?",
             ))?,
