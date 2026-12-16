@@ -3,7 +3,9 @@ mod tests {
     use rusp_lib::usp::header::MsgType;
     use rusp_lib::usp::notify::Notification;
     use rusp_lib::usp::request::ReqType;
+    use rusp_lib::usp::{Body, Request};
     use rusp_lib::usp_decoder::{try_decode_msg, try_decode_record};
+    use rusp_lib::usp_record::NoSessionContextRecord;
     use rusp_lib::usp_record::record::{PayloadSecurity, RecordType};
 
     #[test]
@@ -21,43 +23,43 @@ mod tests {
         ];
 
         let record = try_decode_record(&bytes).expect("Cannot read Record");
+        assert_eq!(record.version, "1.0");
+        assert_eq!(record.from_id, "proto::ax-usp-agent-nossl-websocket");
+        assert_eq!(record.payload_security, PayloadSecurity::Plaintext as i32);
+        assert!(record.mac_signature.is_empty());
+        assert!(record.sender_cert.is_empty());
 
-        assert!(record.version == "1.0");
-        assert!(record.from_id == "proto::ax-usp-agent-nossl-websocket");
-        assert!(record.payload_security == PayloadSecurity::Plaintext as i32);
-        assert!(record.mac_signature.clone().is_empty());
-        assert!(record.sender_cert.clone().is_empty());
-        assert!(matches!(
-            record.record_type,
-            Some(RecordType::NoSessionContext(_))
-        ));
-
-        if let Some(RecordType::NoSessionContext(context)) = record.record_type {
-            let msg = try_decode_msg(&context.payload).expect("Cannot read Msg");
-            assert!(msg.header.is_some());
-
-            if let Some(header) = msg.header {
-                assert!(header.msg_id == "test");
-                assert!(header.msg_type == MsgType::Notify as i32);
-            }
-
-            if let Some(body) = msg.body {
-                if let Some(MsgBody::Request(req)) = body.msg_body {
-                    assert!(matches!(req.req_type, Some(ReqType::Notify(_))));
-
-                    if let Some(ReqType::Notify(a)) = req.req_type {
-                        assert!(a.subscription_id == "subscription_id");
-                        assert!(!a.send_resp);
-                        if let Some(Notification::OnBoardReq(n)) = a.notification {
-                            assert!(n.oui == "oui");
-                            assert!(n.product_class == "product_class");
-                            assert!(n.serial_number == "serial_number");
-                            assert!(n.agent_supported_protocol_versions == "1.0");
-                        }
-                    }
-                }
+        let payload = match &record.record_type {
+            Some(RecordType::NoSessionContext(NoSessionContextRecord { payload, .. })) => payload,
+            _ => {
+                panic!("Record should be a NoSessionContext record with a payload");
             }
         };
+
+        let msg = try_decode_msg(payload).expect("Cannot read Msg");
+        let header = msg
+            .header
+            .as_ref()
+            .expect("USP Message should have an explicit header");
+        assert_eq!(header.msg_id, "test");
+        assert_eq!(header.msg_type, MsgType::Notify as i32);
+
+        let notify = msg
+            .get_notify_request()
+            .expect("USP Message should be a Notify Request");
+        assert_eq!(notify.subscription_id, "subscription_id");
+        assert!(!notify.send_resp);
+
+        let obr = match &notify.notification {
+            Some(Notification::OnBoardReq(obr)) => obr,
+            _ => {
+                panic!("Notification should be an OnBoardRequest");
+            }
+        };
+        assert_eq!(obr.oui, "oui");
+        assert_eq!(obr.product_class, "product_class");
+        assert_eq!(obr.serial_number, "serial_number");
+        assert_eq!(obr.agent_supported_protocol_versions, "1.0");
     }
 
     #[test]
@@ -80,50 +82,57 @@ mod tests {
         ];
 
         let record = try_decode_record(&bytes).expect("Cannot read Record");
+        assert_eq!(record.version, "1.0");
+        assert_eq!(record.to_id, "proto::ax-usp-agent-nossl-websocket");
+        assert_eq!(record.from_id, "proto::ax-usp-controller-nossl");
+        assert_eq!(record.payload_security, PayloadSecurity::Plaintext as i32);
+        assert!(record.mac_signature.is_empty());
+        assert!(record.sender_cert.is_empty());
 
-        assert!(record.version == "1.0");
-        assert!(record.to_id == "proto::ax-usp-agent-nossl-websocket");
-        assert!(record.from_id == "proto::ax-usp-controller-nossl");
-        assert!(record.payload_security == PayloadSecurity::Plaintext as i32);
-        assert!(record.mac_signature.clone().is_empty());
-        assert!(record.sender_cert.clone().is_empty());
-        assert!(matches!(
-            record.record_type,
-            Some(RecordType::NoSessionContext(_))
-        ));
-
-        if let Some(RecordType::NoSessionContext(context)) = record.record_type {
-            let msg = try_decode_msg(&context.payload).expect("Cannot read Msg");
-            assert!(msg.header.is_some());
-
-            if let Some(header) = msg.header {
-                assert!(header.msg_id == "AXSS-1544114083.761508");
-                assert!(header.msg_type == MsgType::Add as i32);
-            }
-
-            if let Some(body) = msg.body {
-                if let Some(MsgBody::Request(req)) = body.msg_body {
-                    assert!(matches!(req.req_type, Some(ReqType::Add(_))));
-
-                    if let Some(ReqType::Add(a)) = req.req_type {
-                        assert!(a.allow_partial);
-                        assert!(a.create_objs.len() == 1);
-                        let createobj = &a.create_objs[0];
-                        assert!(createobj.obj_path == "Device.LocalAgent.Controller.");
-                        assert!(createobj.param_settings.len() == 2);
-                        let param1 = &createobj.param_settings[0];
-                        assert!(param1.param == "Alias");
-                        assert!(param1.value == "test");
-                        assert!(param1.required);
-
-                        let param2 = &createobj.param_settings[1];
-                        assert!(param2.param == "EndpointID");
-                        assert!(param2.value == "test");
-                        assert!(param2.required);
-                    }
-                }
+        let payload = match &record.record_type {
+            Some(RecordType::NoSessionContext(NoSessionContextRecord { payload, .. })) => payload,
+            _ => {
+                panic!("Record should be a NoSessionContext record with a payload");
             }
         };
+
+        let msg = try_decode_msg(payload).expect("Cannot read Msg");
+        let header = msg
+            .header
+            .as_ref()
+            .expect("USP Message should have an explicit header");
+        assert_eq!(header.msg_id, "AXSS-1544114083.761508");
+        assert_eq!(header.msg_type, MsgType::Add as i32);
+
+        let add = match msg.body {
+            Some(Body {
+                msg_body:
+                    Some(MsgBody::Request(Request {
+                        req_type: Some(ReqType::Add(add)),
+                        ..
+                    })),
+                ..
+            }) => add,
+            _ => {
+                panic!("USP Message should be an Add Request");
+            }
+        };
+        assert!(add.allow_partial);
+        let [obj] = add.create_objs.as_slice() else {
+            panic!("Create Object should have a single element");
+        };
+        assert_eq!(obj.obj_path, "Device.LocalAgent.Controller.");
+
+        let [first, second] = obj.param_settings.as_slice() else {
+            panic!("param_settings should have two parameters")
+        };
+        assert_eq!(first.param, "Alias");
+        assert_eq!(first.value, "test");
+        assert!(first.required);
+
+        assert_eq!(second.param, "EndpointID");
+        assert_eq!(second.value, "test");
+        assert!(second.required);
     }
 
     #[test]
@@ -143,39 +152,46 @@ mod tests {
         ];
 
         let record = try_decode_record(&bytes).expect("Cannot read Record");
+        assert_eq!(record.version, "1.0");
+        assert_eq!(record.to_id, "proto::ax-usp-agent-nossl-websocket");
+        assert_eq!(record.from_id, "proto::ax-usp-controller-nossl");
+        assert_eq!(record.payload_security, PayloadSecurity::Plaintext as i32);
+        assert!(record.mac_signature.is_empty());
+        assert!(record.sender_cert.is_empty());
 
-        assert!(record.version == "1.0");
-        assert!(record.to_id == "proto::ax-usp-agent-nossl-websocket");
-        assert!(record.from_id == "proto::ax-usp-controller-nossl");
-        assert!(record.payload_security == PayloadSecurity::Plaintext as i32);
-        assert!(record.mac_signature.clone().is_empty());
-        assert!(record.sender_cert.clone().is_empty());
-        assert!(matches!(
-            record.record_type,
-            Some(RecordType::NoSessionContext(_))
-        ));
-
-        if let Some(RecordType::NoSessionContext(context)) = record.record_type {
-            let msg = try_decode_msg(&context.payload).expect("Cannot read Msg");
-            assert!(msg.header.is_some());
-
-            if let Some(header) = msg.header {
-                assert!(header.msg_id == "AXSS-1544114102.668439");
-                assert!(header.msg_type == MsgType::Delete as i32);
-            }
-
-            if let Some(body) = msg.body {
-                if let Some(MsgBody::Request(req)) = body.msg_body {
-                    assert!(matches!(req.req_type, Some(ReqType::Delete(_))));
-
-                    if let Some(ReqType::Delete(a)) = req.req_type {
-                        assert!(a.allow_partial);
-                        assert!(a.obj_paths.len() == 1);
-                        assert!(&a.obj_paths[0] == "Device.LocalAgent.MTP.1.WebSocket.");
-                    }
-                }
+        let payload = match &record.record_type {
+            Some(RecordType::NoSessionContext(NoSessionContextRecord { payload, .. })) => payload,
+            _ => {
+                panic!("Record should be a NoSessionContext record with a payload");
             }
         };
+
+        let msg = try_decode_msg(payload).expect("Cannot read Msg");
+        let header = msg
+            .header
+            .as_ref()
+            .expect("USP Message should have an explicit header");
+        assert_eq!(header.msg_id, "AXSS-1544114102.668439");
+        assert_eq!(header.msg_type, MsgType::Delete as i32);
+
+        let delete = match msg.body {
+            Some(Body {
+                msg_body:
+                    Some(MsgBody::Request(Request {
+                        req_type: Some(ReqType::Delete(delete)),
+                        ..
+                    })),
+                ..
+            }) => delete,
+            _ => {
+                panic!("USP Message should be a Delete Request");
+            }
+        };
+        assert!(delete.allow_partial);
+        let [obj_path] = delete.obj_paths.as_slice() else {
+            panic!("obj_paths should have a single element");
+        };
+        assert_eq!(obj_path, "Device.LocalAgent.MTP.1.WebSocket.");
     }
 
     #[test]
@@ -195,37 +211,44 @@ mod tests {
         ];
 
         let record = try_decode_record(&bytes).expect("Cannot read Record");
+        assert_eq!(record.version, "1.0");
+        assert_eq!(record.to_id, "proto::ax-usp-agent-nossl-websocket");
+        assert_eq!(record.from_id, "proto::ax-usp-controller-nossl");
+        assert_eq!(record.payload_security, PayloadSecurity::Plaintext as i32);
+        assert!(record.mac_signature.is_empty());
+        assert!(record.sender_cert.is_empty());
 
-        assert!(record.version == "1.0");
-        assert!(record.to_id == "proto::ax-usp-agent-nossl-websocket");
-        assert!(record.from_id == "proto::ax-usp-controller-nossl");
-        assert!(record.payload_security == PayloadSecurity::Plaintext as i32);
-        assert!(record.mac_signature.clone().is_empty());
-        assert!(record.sender_cert.clone().is_empty());
-        assert!(matches!(
-            record.record_type,
-            Some(RecordType::NoSessionContext(_))
-        ));
-
-        if let Some(RecordType::NoSessionContext(context)) = record.record_type {
-            let msg = try_decode_msg(&context.payload).expect("Cannot read Msg");
-            assert!(msg.header.is_some());
-
-            if let Some(header) = msg.header {
-                assert!(header.msg_id == "AXSS-1544114045.442596");
-                assert!(header.msg_type == MsgType::Get as i32);
-            }
-
-            if let Some(body) = msg.body {
-                if let Some(MsgBody::Request(req)) = body.msg_body {
-                    assert!(matches!(req.req_type, Some(ReqType::Get(_))));
-
-                    if let Some(ReqType::Get(a)) = req.req_type {
-                        assert!(a.param_paths.len() == 1);
-                        assert!(&a.param_paths[0] == "Device.LocalAgent.MTP.1.WebSocket.");
-                    }
-                }
+        let payload = match &record.record_type {
+            Some(RecordType::NoSessionContext(NoSessionContextRecord { payload, .. })) => payload,
+            _ => {
+                panic!("Record should be a NoSessionContext record with a payload");
             }
         };
+
+        let msg = try_decode_msg(payload).expect("Cannot read Msg");
+        let header = msg
+            .header
+            .as_ref()
+            .expect("USP Message should have an explicit header");
+        assert_eq!(header.msg_id, "AXSS-1544114045.442596");
+        assert_eq!(header.msg_type, MsgType::Get as i32);
+
+        let get = match msg.body {
+            Some(Body {
+                msg_body:
+                    Some(MsgBody::Request(Request {
+                        req_type: Some(ReqType::Get(get)),
+                        ..
+                    })),
+                ..
+            }) => get,
+            _ => {
+                panic!("USP Message should be a Get Request");
+            }
+        };
+        let [param_path] = get.param_paths.as_slice() else {
+            panic!("param_paths should have a single element");
+        };
+        assert_eq!(param_path, "Device.LocalAgent.MTP.1.WebSocket.");
     }
 }
