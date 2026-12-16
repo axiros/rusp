@@ -3,7 +3,7 @@ use prost::Message;
 
 use crate::usp::body::MsgBody;
 use crate::usp::request::ReqType;
-use crate::usp::{Error, Msg, Notify};
+use crate::usp::{Body, Error, Msg, Notify, Request};
 use crate::usp_record::record::RecordType;
 use crate::usp_record::{NoSessionContextRecord, Record, SessionContextRecord};
 
@@ -262,14 +262,15 @@ impl Msg {
     /// ```
     #[must_use]
     pub const fn get_notify_request(&self) -> Option<&Notify> {
-        if let Some(body) = self.body.as_ref() {
-            if let Some(MsgBody::Request(request)) = &body.msg_body {
-                if let Some(ReqType::Notify(notify)) = &request.req_type {
-                    return Some(notify);
-                }
-            }
+        match &self.body {
+            Some(Body {
+                msg_body:
+                    Some(MsgBody::Request(Request {
+                        req_type: Some(ReqType::Notify(notify)),
+                    })),
+            }) => Some(notify),
+            _ => None,
         }
-        None
     }
 
     /// Checks whether the body contains a message of type response
@@ -429,13 +430,12 @@ impl Msg {
     /// ```
     #[must_use]
     pub const fn get_error(&self) -> Option<&Error> {
-        if let Some(body) = self.body.as_ref() {
-            if let Some(MsgBody::Error(error)) = &body.msg_body {
-                return Some(error);
-            }
+        match &self.body {
+            Some(Body {
+                msg_body: Some(MsgBody::Error(e)),
+            }) => Some(e),
+            _ => None,
         }
-
-        None
     }
 
     /// Checks the validity of this [`Msg`] according to the USP specification
